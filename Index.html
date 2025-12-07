@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ELECCIONES MUNICIPALES ESCOLARES. IEE MCAL. ANDRÉS AVELINO CÁCERES - TUMBES</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #F5F5DC; /* Beige */
+            color: #333;
+        }
+        h1 {
+            text-align: center;
+            color: #006400; /* Verde oscuro */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        #logo {
+            height: 250px;
+            width: auto;
+        }
+        .cargo {
+            background: #FFF8DC; /* Beige claro */
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,100,0,0.1);
+            border-left: 4px solid #006400;
+        }
+        .cargo h2 {
+            color: #006400;
+            border-bottom: 2px solid #228B22; /* Verde medio */
+            padding-bottom: 10px;
+        }
+        .lista {
+            display: flex;
+            align-items: center;
+            margin: 10px 0;
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .lista img {
+            width: 40px;
+            height: 40px;
+            margin-right: 10px;
+            border-radius: 50%;
+        }
+        .lista input[type="radio"] {
+            margin-right: 10px;
+        }
+        button {
+            background-color: #006400;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            display: block;
+            margin: 20px auto;
+        }
+        button:hover {
+            background-color: #004d00; /* Verde más oscuro */
+        }
+        #adminBtn {
+            background-color: #228B22;
+            margin: 10px auto;
+            display: block;
+        }
+        #closeAdminBtn {
+            background-color: #DC3545;
+            margin: 10px auto;
+            display: none;
+        }
+        #closeAdminBtn:hover {
+            background-color: #C82333;
+        }
+        #adminPanel {
+            display: none;
+            background: #FFF8DC;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border: 2px solid #006400;
+        }
+        #adminPanel input, #adminPanel select {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0;
+            border: 1px solid #006400;
+            border-radius: 4px;
+        }
+        #voterSection {
+            background: #FFF8DC;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border-left: 4px solid #006400;
+        }
+        #voterInput {
+            width: 70%;
+            padding: 8px;
+            border: 1px solid #006400;
+            border-radius: 4px;
+        }
+        #voterNameDisplay {
+            background: #D4EDDA;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            text-align: center;
+            font-weight: bold;
+            color: #155724;
+            display: none;
+        }
+        #resultado {
+            text-align: center;
+            font-size: 18px;
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+        }
+        .exito { background-color: #D4EDDA; color: #155724; border: 1px solid #C3E6CB; }
+        .error { background-color: #F8D7DA; color: #721C24; border: 1px solid #F5C6CB; }
+        .cerrado { background-color: #FFF3CD; color: #856404; border: 1px solid #FFEAA7; }
+        #resultados-votos {
+            display: none;
+            background: #FFF8DC;
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #006400;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            border: 1px solid #006400;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #006400;
+            color: white;
+        }
+        #cerrarAbrirBtn {
+            background-color: #DC3545;
+        }
+        #cerrarAbrirBtn:hover {
+            background-color: #C82333;
+        }
+        #voterList {
+            max-height: 200px;
+            overflow-y: auto;
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+        #voterList li {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px;
+            border-bottom: 1px solid #ddd;
+        }
+        .voter-form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        .voter-form input, .voter-form select {
+            flex: 1;
+            min-width: 150px;
+        }
+        #xlsUpload {
+            margin: 10px 0;
+        }
+        #downloadPDFBtn {
+            background-color: #28a745;
+            margin: 10px auto;
+            display: none;
+        }
+        #downloadPDFBtn:hover {
+            background-color: #218838;
+        }
+        .admin-only {
+            display: none;
+        }
+        .ranking {
+            background: #D4EDDA;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+        .ganador {
+            font-weight: bold;
+            color: #006400;
+            font-size: 18px;
+        }
+        .pdf-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin: 10px 0;
+            flex-wrap: wrap;
+        }
+        .pdf-buttons button {
+            margin: 5px;
+            flex: 1;
+            max-width: 300px;
+        }
+    </style>
+</head>
+<body>
+    <h1>
+        <img id="logo" src="logo.png" alt="Logotipo ELECCIONES MUNICIPALES ESCOLARES - IEE MCAL. ANDRÉS AVELINO CÁCERES - TUMBES">
+        ELECCIONES MUNICIPALES ESCOLARES, IEE MCAL. ANDRÉS AVELINO CÁCERES - TUMBES
+    </h1>
+    <p style="text-align: center; color: #006400;">Elige una lista para Alcalde Escolar. Solo los votantes registrados pueden participar.</p>
+
+    <button id="adminBtn">Modo Administrador</button>
+    <button id="closeAdminBtn" onclick="cerrarAdmin()">Cerrar Modo Administrador</button>
+
+    <div id="adminPanel">
+        <h2 style="color: #006400;">Panel de Administrador</h2>
+        <p>Contraseña: <input type="password" id="adminPass" placeholder="Ingresa contraseña"></p>
+        <button onclick="entrarAdmin()">Entrar</button>
+
+        <div id="adminContent" style="display: none;">
+            <h3>Registrar Nueva Lista</h3>
+            <input type="text" id="listName" placeholder="Nombre de la Lista">
+            <input type="file" id="logoFile" accept="image/*">
+            <input type="text" id="candidatoName" placeholder="Nombre del Candidato">
+            <button onclick="agregarLista()">Agregar Lista</button>
+
+            <h3>Registrar Votantes</h3>
+            <div id="xlsUpload">
+                <input type="file" id="xlsFile" accept=".xls,.xlsx" onchange="cargarVotantesDesdeXLS(event)">
+                <p><em>Formato XLS/XLSX: Columnas A: DNI, B: Nombres, C: Apellidos, D: Nivel Educativo, E: Grado (primera fila encabezados opcionales).</em></p>
+            </div>
+            <div class="voter-form">
+                <input type="text" id="voterDNI" placeholder="DNI (8 dígitos)" maxlength="8">
+                <input type="text" id="voterNombres" placeholder="Nombres">
+                <input type="text" id="voterApellidos" placeholder="Apellidos">
+                <select id="voterNivel">
+                    <option value="">Nivel Educativo</option>
+                    <option value="Inicial">Inicial</option>
+                    <option value="Primaria">Primaria</option>
+                    <option value="Secundaria">Secundaria</option>
+                </select>
+                <input type="text" id="voterGrado" placeholder="Grado (ej. 1ro, 2do)">
+            </div>
+            <button onclick="agregarVotante()">Agregar Votante Manual</button>
+            <ul id="voterList"></ul>
+
+            <h3>Control de Votación</h3>
+            <p>Estado actual: <span id="estadoVotacion"></span></p>
+            <button id="cerrarAbrirBtn" onclick="toggleVotacion()">Cerrar/Abrir Votación</button>
+
+            <h3>Listas Registradas</h3>
+            <ul id="listasReg"></ul>
+
+            <div class="admin-only">
+                <h3>Reportes de Votantes</h3>
+                <div class="pdf-buttons">
+                    <button onclick="descargarPadronPDF()">📋 Descargar Padrón General (PDF)</button>
+                    <button onclick="descargarConsolidadoPDF()">📊 Descargar Consolidado Votantes (PDF)</button>
+                </div>
+
+                <h3>Resultados (Admin Solo)</h3>
+                <button id="downloadPDFBtn" onclick="descargarResultadosPDF()">📈 Descargar Resultados en PDF</button>
+                <div id="resultados-votos">
+                    <div id="rankingConsolidado"></div>
+                    <h2 style="color: #006400;">Resultados Actuales</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Lista</th>
+                                <th>Votos</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaResultados">
+                            <!-- Se llenará con JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="mensajeCerrado" style="display: none;" class="cerrado">
+        <p style="text-align: center;">🛑 Las votaciones están cerradas temporalmente. Contacta al administrador Cel. 993387300.</p>
+    </div>
+
+    <div id="voterSection" style="display: none;">
+        <h3 style="color: #006400;">Ingresa tu DNI para Votar</h3>
+        <input type="text" id="voterInput" placeholder="DNI (8 dígitos)" maxlength="8">
+        <button onclick="verificarVotante()">Iniciar Votación</button>
+        <div id="voterNameDisplay"></div>
+        <p id="voterStatus"></p>
+    </div>
+
+    <form id="formVotacion" style="display: none;">
+        <!-- El cargo se generará dinámicamente -->
+        <button type="submit">Enviar Voto</button>
+    </form>
+
+    <div id="resultado"></div>
+
+    <script>
+        // Configuración inicial
+        const CARGO = 'alcalde'; // Solo un cargo: Alcalde Escolar
+        const CONTRASENA_ADMIN = 'admin123'; // Cambia esto por una contraseña segura
+        let adminLoggedIn = false;
+
+        // Cargar datos de LocalStorage
+        function cargarDatos() {
+            return {
+                listas: JSON.parse(localStorage.getItem('listas') || '[]'),
+                votantes: JSON.parse(localStorage.getItem('votantes') || '[]'), // Array de {dni, nombres, apellidos, nivel, grado}
+                votedVoters: JSON.parse(localStorage.getItem('votedVoters') || '[]'), // Array de DNIs que votaron
+                votingOpen: localStorage.getItem('votingOpen') !== 'false',
+                votos: JSON.parse(localStorage.getItem('votos') || '{}')
+            };
+        }
+
+        let datos = cargarDatos();
+        let currentVoter = null; // DNI del votante actual
+        let currentVoterInfo = null; // {dni, nombres, apellidos, nivel, grado}
+
+        // Función para guardar datos
+        function guardarDatos() {
+            localStorage.setItem('listas', JSON.stringify(datos.listas));
+            localStorage.setItem('votantes', JSON.stringify(datos.votantes));
+            localStorage.setItem('votedVoters', JSON.stringify(datos.votedVoters));
+            localStorage.setItem('votingOpen', datos.votingOpen);
+            localStorage.setItem('votos', JSON.stringify(datos.votos));
+        }
+
+        // Cargar votantes desde XLS (actualizado para nivel y grado)
+        function cargarVotantesDesdeXLS(event) {
+            const file = event.target.files[0];
+            if (!file) {
+                mostrarMensaje('No se seleccionó archivo.', 'error');
+                return;
+            }
+
+            // Verificar si SheetJS está cargado
+            if (typeof XLSX === 'undefined') {
+                mostrarMensaje('Error: Librería XLSX no cargada. Recarga la página.', 'error');
+                console.error('SheetJS no disponible');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+
+                    if (jsonData.length <= 1) {
+                        mostrarMensaje('Archivo vacío o sin datos.', 'error');
+                        return;
+                    }
+
+                    let added = 0;
+                    let errors = 0;
+                    const existingDNIs = new Set(datos.votantes.map(v => v.dni));
+
+                    // Asumir columnas: 0=DNI, 1=Nombres, 2=Apellidos, 3=Nivel, 4=Grado (skip header if present)
+                    for (let i = 1; i < jsonData.length; i++) { // Skip row 0 if headers
+                        const row = jsonData[i];
+                        if (!row || row.length < 5) continue;
+
+                        const dni = row[0]?.toString().trim();
+                        const nombres = row[1]?.toString().trim();
+                        const apellidos = row[2]?.toString().trim();
+                        const nivel = row[3]?.toString().trim();
+                        const grado = row[4]?.toString().trim();
+
+                        if (!dni || !nombres || !apellidos || !nivel || !grado || dni.length !== 8 || isNaN(dni) || existingDNIs.has(dni)) {
+                            errors++;
+                            continue;
+                        }
+
+                        datos.votantes.push({ dni, nombres, apellidos, nivel, grado });
+                        existingDNIs.add(dni);
+                        added++;
+                    }
+
+                    guardarDatos();
+                    actualizarVoterList();
+                    mostrarMensaje(`Cargados: ${added} votantes nuevos. Errores: ${errors} (DNI inválido/duplicado/vacío).`, added > 0 ? 'exito' : 'error');
+                } catch (err) {
+                    console.error('Error al procesar XLS:', err);
+                    mostrarMensaje('Error al leer el archivo. Verifica formato (XLS/XLSX con columnas DNI, Nombres, Apellidos, Nivel, Grado).', 'error');
+                }
+            };
+            reader.onerror = function() {
+                mostrarMensaje('Error al leer el archivo.', 'error');
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // Inicializar
+        function inicializar() {
+            actualizarEstadoVotacion();
+            generarFormularioVotacion();
+            if (adminLoggedIn) {
+                mostrarResultados();
+                document.getElementById('downloadPDFBtn').style.display = 'block';
+            }
+            // actualizarAdminPanel(); // Esta función no existe, por eso el error. La eliminé ya que no es necesaria.
+            if (datos.votingOpen && datos.listas.length > 0) {
+                document.getElementById('voterSection').style.display = 'block';
+            }
+        }
+
+        // Entrar a admin
+        function entrarAdmin() {
+            const pass = document.getElementById('adminPass').value;
+            if (pass === CONTRASENA_ADMIN) {
+                document.getElementById('adminContent').style.display = 'block';
+                document.getElementById('closeAdminBtn').style.display = 'block';
+                adminLoggedIn = true;
+                mostrarMensaje('Acceso concedido.', 'exito');
+                actualizarListasReg();
+                actualizarVoterList();
+                mostrarResultados(); // Mostrar resultados solo para admin
+                document.getElementById('downloadPDFBtn').style.display = 'block';
+                document.querySelector('.admin-only').style.display = 'block';
+            } else {
+                mostrarMensaje('Contraseña incorrecta.', 'error');
+            }
+        }
+
+        // Cerrar modo admin
+        function cerrarAdmin() {
+            document.getElementById('adminContent').style.display = 'none';
+            document.getElementById('closeAdminBtn').style.display = 'none';
+            document.getElementById('adminPass').value = '';
+            adminLoggedIn = false;
+            document.getElementById('downloadPDFBtn').style.display = 'none';
+            document.querySelector('.admin-only').style.display = 'none';
+            mostrarMensaje('Modo administrador cerrado.', 'exito');
+        }
+
+        // Agregar lista
+        function agregarLista() {
+            const listName = document.getElementById('listName').value.trim();
+            const logoFile = document.getElementById('logoFile').files[0];
+            const candidatoName = document.getElementById('candidatoName').value.trim();
+
+            if (!listName || !logoFile || !candidatoName) {
+                mostrarMensaje('Completa todos los campos.', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const nuevaLista = {
+                    listName,
+                    logo: e.target.result, // Base64
+                    candidato: candidatoName
+                };
+                datos.listas.push(nuevaLista);
+                guardarDatos();
+                generarFormularioVotacion();
+                actualizarListasReg();
+                mostrarMensaje('Lista agregada exitosamente.', 'exito');
+                // Limpiar formulario
+                document.getElementById('listName').value = '';
+                document.getElementById('logoFile').value = '';
+                document.getElementById('candidatoName').value = '';
+            };
+            reader.readAsDataURL(logoFile);
+        }
+
+        // Agregar votante (actualizado para nivel y grado)
+        function agregarVotante() {
+            const dni = document.getElementById('voterDNI').value.trim();
+            const nombres = document.getElementById('voterNombres').value.trim();
+            const apellidos = document.getElementById('voterApellidos').value.trim();
+            const nivel = document.getElementById('voterNivel').value.trim();
+            const grado = document.getElementById('voterGrado').value.trim();
+
+            if (!dni || !nombres || !apellidos || !nivel || !grado) {
+                mostrarMensaje('Completa todos los campos.', 'error');
+                return;
+            }
+            if (dni.length !== 8 || isNaN(dni)) {
+                mostrarMensaje('DNI debe ser 8 dígitos numéricos.', 'error');
+                return;
+            }
+            if (datos.votantes.find(v => v.dni === dni)) {
+                mostrarMensaje('Votante con este DNI ya registrado.', 'error');
+                return;
+            }
+
+            datos.votantes.push({ dni, nombres, apellidos, nivel, grado });
+            guardarDatos();
+            actualizarVoterList();
+            mostrarMensaje('Votante agregado.', 'exito');
+            // Limpiar formulario
+            document.getElementById('voterDNI').value = '';
+            document.getElementById('voterNombres').value = '';
+            document.getElementById('voterApellidos').value = '';
+            document.getElementById('voterNivel').value = '';
+            document.getElementById('voterGrado').value = '';
+        }
+
+        // Actualizar lista de votantes en admin (incluye nivel y grado)
+        function actualizarVoterList() {
+            const ul = document.getElementById('voterList');
+            ul.innerHTML = '';
+            datos.votantes.forEach(voter => {
+                const li = document.createElement('li');
+                const voted = datos.votedVoters.includes(voter.dni) ? ' (Votó)' : '';
+                li.innerHTML = `${voter.dni} - ${voter.nombres} ${voter.apellidos} (${voter.nivel} - ${voter.grado})${voted} <button onclick="eliminarVotante('${voter.dni}')" style="background: #DC3545; color: white; border: none; padding: 2px 5px; font-size: 12px;">Eliminar</button>`;
+                ul.appendChild(li);
+            });
+        }
+
+        // Eliminar votante
+        function eliminarVotante(dni) {
+            if (confirm('¿Eliminar este votante?')) {
+                datos.votantes = datos.votantes.filter(v => v.dni !== dni);
+                datos.votedVoters = datos.votedVoters.filter(v => v !== dni);
+                guardarDatos();
+                actualizarVoterList();
+                mostrarMensaje('Votante eliminado.', 'exito');
+            }
+        }
+
+        // Verificar votante por DNI (muestra nivel y grado)
+        function verificarVotante() {
+            const dni = document.getElementById('voterInput').value.trim();
+            if (!dni) {
+                document.getElementById('voterStatus').innerHTML = '<p class="error">Ingresa tu DNI.</p>';
+                return;
+            }
+            if (dni.length !== 8 || isNaN(dni)) {
+                document.getElementById('voterStatus').innerHTML = '<p class="error">DNI debe ser 8 dígitos numéricos.</p>';
+                return;
+            }
+            const voter = datos.votantes.find(v => v.dni === dni);
+            if (!voter) {
+                document.getElementById('voterStatus').innerHTML = '<p class="error">No estás registrado como votante. Contacta al administrador.</p>';
+                return;
+            }
+            if (datos.votedVoters.includes(dni)) {
+                document.getElementById('voterStatus').innerHTML = '<p class="error">Ya has votado.</p>';
+                return;
+            }
+
+            currentVoter = dni;
+            currentVoterInfo = voter;
+            // Mostrar nombres, apellidos, nivel y grado prominentemente
+            document.getElementById('voterNameDisplay').innerHTML = `<strong>Nombre: ${voter.nombres} ${voter.apellidos}<br>Nivel: ${voter.nivel} - Grado: ${voter.grado}</strong>`;
+            document.getElementById('voterNameDisplay').style.display = 'block';
+            document.getElementById('voterStatus').innerHTML = `<p class="exito">¡Datos confirmados! Puedes votar ahora.</p>`;
+            document.getElementById('formVotacion').style.display = 'block';
+            document.getElementById('voterSection').style.display = 'block'; // Mantener sección visible para ver el nombre
+        }
+
+        // Toggle votación
+        function toggleVotacion() {
+            datos.votingOpen = !datos.votingOpen;
+            guardarDatos();
+            actualizarEstadoVotacion();
+            mostrarMensaje(datos.votingOpen ? 'Votación abierta.' : 'Votación cerrada.', datos.votingOpen ? 'exito' : 'error');
+        }
+
+        // Actualizar estado
+        function actualizarEstadoVotacion() {
+            document.getElementById('estadoVotacion').textContent = datos.votingOpen ? 'Abierta' : 'Cerrada';
+            document.getElementById('mensajeCerrado').style.display = datos.votingOpen ? 'none' : 'block';
+            document.getElementById('voterSection').style.display = (datos.votingOpen && datos.listas.length > 0) ? 'block' : 'none';
+            document.getElementById('formVotacion').style.display = 'none'; // Se muestra solo después de verificar
+            if (!datos.votingOpen) {
+                document.getElementById('voterStatus').innerHTML = '<p class="cerrado">Las votaciones están cerradas.</p>';
+            }
+        }
+
+        // Generar formulario dinámicamente
+        function generarFormularioVotacion() {
+            if (!datos.votingOpen || datos.listas.length === 0) return;
+
+            let html = `<div class="cargo">
+                <h2>Alcalde Escolar</h2>`;
+            datos.listas.forEach((lista, index) => {
+                html += `<div class="lista">
+                    <input type="radio" id="${CARGO}_${index}" name="${CARGO}" value="${lista.listName}">
+                    <img src="${lista.logo}" alt="${lista.listName}">
+                    <label for="${CARGO}_${index}">${lista.listName} - ${lista.candidato}</label>
+                </div>`;
+            });
+            html += '</div><button type="submit">Enviar Voto</button>';
+            document.getElementById('formVotacion').innerHTML = html;
+        }
+
+        // Actualizar lista de listas en admin
+        function actualizarListasReg() {
+            const ul = document.getElementById('listasReg');
+            ul.innerHTML = '';
+            datos.listas.forEach((lista, i) => {
+                const li = document.createElement('li');
+                li.innerHTML = `${lista.listName} - ${lista.candidato} <button onclick="eliminarLista(${i})" style="background: #DC3545; color: white; border: none; padding: 5px; margin-left: 10px;">Eliminar</button>`;
+                ul.appendChild(li);
+            });
+        }
+
+        // Eliminar lista
+        function eliminarLista(index) {
+            if (confirm('¿Eliminar esta lista?')) {
+                datos.listas.splice(index, 1);
+                guardarDatos();
+                generarFormularioVotacion();
+                actualizarListasReg();
+                mostrarMensaje('Lista eliminada.', 'exito');
+            }
+        }
+
+        // Manejar envío
+        document.getElementById('formVotacion').addEventListener('submit', function(e) {
+            e.preventDefault();
+            if (!currentVoter || !datos.votingOpen) return;
+
+            const sel = document.querySelector(`input[name="${CARGO}"]:checked`);
+            if (!sel) {
+                mostrarMensaje('Selecciona una lista.', 'error');
+                return;
+            }
+
+            const listaSeleccionada = sel.value;
+            if (!datos.votos[CARGO]) datos.votos[CARGO] = {};
+            datos.votos[CARGO][listaSeleccionada] = (datos.votos[CARGO][listaSeleccionada] || 0) + 1;
+            datos.votedVoters.push(currentVoter);
+
+            guardarDatos();
+            mostrarMensaje(`¡Gracias, ${currentVoterInfo.nombres} ${currentVoterInfo.apellidos}! Tu voto por ${listaSeleccionada} ha sido registrado.`, 'exito');
+            setTimeout(() => location.reload(), 3000);
+        });
+
+        // Mostrar mensaje
+        function mostrarMensaje(texto, tipo) {
+            const resultado = document.getElementById('resultado');
+            resultado.innerHTML = `<div class="${tipo}">${texto}</div>`;
+            setTimeout(() => resultado.innerHTML = '', 5000);
+        }
+
+        // Event listeners
+        document.getElementById('adminBtn').addEventListener('click', () => {
+            document.getElementById('adminPanel').style.display = 'block';
+        });
+
+        // Inicializar al cargar
+        window.onload = inicializar;
+    </script>
+</body>
+</html>
